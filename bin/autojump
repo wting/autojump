@@ -204,14 +204,37 @@ def find_matches(entries, needles, check_entries=True):
     )
 
 
+def ith_path_or_dot(i, iterable):
+    """Return the i-th match path (1-based via take), or '.' if missing."""
+    entry = last(take(i, iterable))
+    return entry.path if entry is not None else '.'
+
+
+def literal_path_for_tab_separator_needle(needles, entries, separator=TAB_SEPARATOR):
+    """
+    Prefer a real match for needles that end with the tab separator.
+
+    Tab completion uses 'foo__' as shorthand for "1st match of foo", but
+    directory names can literally end with '__'. If the unmodified needle
+    appears in a matched path, use that path instead of stripping the
+    separator (which can crash or jump to the wrong directory).
+    """
+    raw = first(needles)
+    if not raw or not raw.endswith(separator):
+        return None
+    for entry in find_matches(entries, needles):
+        if raw in entry.path:
+            return entry.path
+    return None
+
+
 def handle_tab_completion(needle, entries):
     tab_needle, tab_index, tab_path = get_tab_entry_info(needle, TAB_SEPARATOR)
 
     if tab_path:
         print_local(tab_path)
     elif tab_index:
-        get_ith_path = lambda i, iterable: last(take(i, iterable)).path
-        print_local(get_ith_path(
+        print_local(ith_path_or_dot(
             tab_index,
             find_matches(entries, [tab_needle], check_entries=False),
         ))
@@ -321,13 +344,15 @@ def main(args):  # noqa
         if tab_path:
             print_local(tab_path)
         elif tab_index:
-            get_ith_path = lambda i, iterable: last(take(i, iterable)).path
-            print_local(
-                get_ith_path(
+            # Directories named like "foo__" collide with tab-completion syntax.
+            literal = literal_path_for_tab_separator_needle(needles, entries)
+            if literal is not None:
+                print_local(literal)
+            else:
+                print_local(ith_path_or_dot(
                     tab_index,
                     find_matches(entries, [tab_needle]),
-                ),
-            )
+                ))
         else:
             print_local(first(chain(
                 imap(attrgetter('path'), find_matches(entries, needles)),
