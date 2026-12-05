@@ -92,7 +92,7 @@ jo() {
     local output="$(autojump ${@})"
     if [[ -d "${output}" ]]; then
         case ${OSTYPE} in
-            linux*)
+            linux*|freebsd*)
                 xdg-open "${output}"
                 ;;
             darwin*)

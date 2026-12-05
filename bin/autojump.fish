@@ -84,7 +84,7 @@ function jo
     set -l output (autojump $argv)
     if test -d "$output"
         switch $OSTYPE
-            case 'linux*'
+            case 'linux*' 'freebsd*'
                 xdg-open (autojump $argv)
             case 'darwin*'
                 open (autojump $argv)
